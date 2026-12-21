@@ -1,0 +1,142 @@
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+// Propriedades do projeto
+def modId = providers.gradleProperty('mod_id').get()
+def modName = providers.gradleProperty('mod_name').get()
+def modGroup = providers.gradleProperty('mod_group_id').get()
+def modVersion = providers.gradleProperty('mod_version').get()
+
+def minecraftVersion = providers.gradleProperty('minecraft_version').get()
+def neoVersion = providers.gradleProperty('neo_version').get()
+
+version = modVersion
+group = modGroup
+
+base {
+    archivesName = modId
+}
+
+// Java
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// Repositórios
+repositories {
+}
+
+// Dependências
+dependencies {
+}
+
+// Recursos
+sourceSets {
+    main {
+        resources {
+            srcDir 'src/generated/client/resources'
+            srcDir 'src/generated/server/resources'
+        }
+    }
+}
+
+// NeoForge
+neoForge {
+    version = neoVersion
+
+    runs {
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        data {
+            clientData()
+
+            programArguments.addAll(
+                    '--mod', modId,
+                    '--all',
+                    '--output', file('src/generated/client/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath
+            )
+        }
+
+        serverData {
+            serverData()
+
+            programArguments.addAll(
+                    '--mod', modId,
+                    '--all',
+                    '--output', file('src/generated/server/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath
+            )
+        }
+    }
+
+    mods {
+        "${modId}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// Geração dos metadados do mod
+def generateModMetadata = tasks.register(
+        'generateModMetadata',
+        ProcessResources
+) {
+    def replaceProperties = [
+            minecraft_version      : minecraftVersion,
+            minecraft_version_range: providers.gradleProperty('minecraft_version_range').get(),
+            neo_version             : neoVersion,
+            neo_version_range       : providers.gradleProperty('neo_version_range').get(),
+            loader_version_range    : providers.gradleProperty('loader_version_range').get(),
+            mod_id                  : modId,
+            mod_name                : modName,
+            mod_license             : providers.gradleProperty('mod_license').get(),
+            mod_version             : modVersion,
+            mod_authors              : providers.gradleProperty('mod_authors').get(),
+            mod_description         : providers.gradleProperty('mod_description').get()
+    ]
+
+    inputs.properties replaceProperties
+
+    expand replaceProperties
+
+    // Localização do template
+    from 'src/main/templates'
+
+    // Destino dentro do JAR
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+
+// Adiciona os metadados gerados aos recursos
+sourceSets.main.resources.srcDir(generateModMetadata)
+
+// Impede que os templates originais sejam incluídos no JAR
+tasks.named('processResources', ProcessResources).configure {
+    exclude 'templates/**'
+}
+
+// Configuração do JAR
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'   : modName,
+                'Specification-Vendor'  : providers.gradleProperty('mod_authors').get(),
+                'Specification-Version' : '1',
+                'Implementation-Title'  : modName,
+                'Implementation-Version': modVersion,
+                'Implementation-Vendor' : providers.gradleProperty('mod_authors').get()
+        ])
+    }
+}

@@ -1,0 +1,12 @@
+kiwi.json
+.idea
+blockbanch
+.gradle
+prepare*
+run
+build
+gradle
+*.iml
+build.sh
+src/generated
+update.md
