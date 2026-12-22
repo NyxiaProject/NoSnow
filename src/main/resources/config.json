@@ -1,0 +1,15 @@
+{
+  "enabled": false,
+  "minTemperature": 0.0,
+  "scanRadiusChunks": 8,
+  "scanIntervalTicks": 20,
+  "chunkCooldownTicks": 200,
+  "minMeltDelayTicks": 20,
+  "maxMeltDelayTicks": 120,
+  "maxBlockChangesPerTick": 64,
+  "maxChunksScannedPerTick": 4,
+  "blockIgnoreHeight": [
+    "#minecraft:leaves",
+    "#minecraft:logs"
+  ]
+}
